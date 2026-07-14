@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Weather App for Farmers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+            /* NAYA REALISTIC WEATHER BACKGROUND */
+            background:
+                linear-gradient(rgba(15, 32, 59, 0.75), rgba(10, 25, 50, 0.85)),
+                url('https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80') center/cover fixed;
+            background-blend-mode: overlay;
+            position: relative;
+        }
+
+        /* Thoda light clouds overlay for depth */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: url('https://images.unsplash.com/photo-1492011221367-f47e3ccd77a0?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80') center/cover;
+            opacity: 0.18;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .title {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #ffca28;
+            text-shadow: 3px 3px 8px rgba(0,0,0,0.6);
+        }
+        .subtitle {
+            font-size: 1.4rem;
+            opacity: 0.9;
+            color: #e8f5e9;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.7);
+        }
+
+        .language-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(10, 53, 105, 0.45);
+            backdrop-filter: blur(12px);
+            border-radius: 15px;
+            padding: 12px;
+            z-index: 1000;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .language-selector select {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            outline: none;
+            font-weight: 500;
+        }
+        .language-selector select option {
+            background: #153d70;
+            color: #fff;
+        }
+
+        .search-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 50px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .search-input {
+            padding: 15px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 50px;
+            background: rgb(104, 92, 81);
+            backdrop-filter: blur(12px);
+            color: #fff;
+            width: 420px;
+            outline: none;
+            transition: all 0.4s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.75);
+        }
+        .search-input:focus {
+            background: rgba(255, 255, 255, 0.32);
+            transform: scale(1.03);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border-color: rgba(255,202,40,0.6);
+        }
+        .search-btn {
+            padding: 15px 35px;
+            font-size: 18px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(45deg, #1e88e5, #42a5f5);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .search-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(30, 130, 229, 0.5);
+            background: linear-gradient(45deg, #1976d2, #1e88e5);
+        }
+
+        .weather-card {
+            background: rgba(255,255,255,0.18);
+            backdrop-filter: blur(16px);
+            border-radius: 25px;
+            padding: 35px;
+            margin-bottom: 30px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .current-weather {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 35px;
+            align-items: center;
+        }
+
+        .weather-main {
+            text-align: center;
+        }
+
+        .location {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #ffca28;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+        }
+
+        .temperature {
+            font-size: 4.5rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #ffeb3b;
+            text-shadow: 3px 3px 8px rgba(0,0,0,0.5);
+        }
+
+        .description {
+            font-size: 1.4rem;
+            text-transform: capitalize;
+            opacity: 0.95;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.6);
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .detail-item {
+            background: rgba(255,255,255,0.15);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.4s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .detail-item:hover {
+            background: rgba(255,255,255,0.28);
+            transform: translateY(-4px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+        }
+
+        .detail-label {
+            font-size: 1rem;
+            opacity: 0.85;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 1.6rem;
+            font-weight: bold;
+        }
+
+        .forecast-container {
+            margin-top: 50px;
+        }
+
+        .forecast-title {
+            font-size: 2.2rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 35px;
+            color: #ffca28;
+            text-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+        }
+
+        .forecast-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+        }
+
+        .forecast-item {
+            background: rgba(255,255,255,0.15);
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            transition: all 0.4s ease;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .forecast-item:hover {
+            transform: translateY(-6px);
+            background: rgba(255,255,255,0.26);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .forecast-date {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .forecast-temp {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin: 12px 0;
+            color: #ffeb3b;
+        }
+
+        .forecast-desc {
+            font-size: 1rem;
+            opacity: 0.9;
+            text-transform: capitalize;
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 1.6rem;
+            margin: 60px 0;
+        }
+
+        .error {
+            background: rgba(244,67,54,0.35);
+            color: #fff;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 25px 0;
+            border: 1px solid rgba(244,67,54,0.5);
+            box-shadow: 0 4px 12px rgba(244,67,54,0.2);
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5rem;
+            }
+            .search-input {
+                width: 300px;
+            }
+            .current-weather {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .language-selector {
+                top: 15px;
+                right: 15px;
+                padding: 10px;
+            }
+            .forecast-grid {
+                grid-template-columns: 1fr;
+            }
+            .weather-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="language-selector">
+            <select id="languageSelect">
+                <option value="en">English</option>
+                <option value="hi">हिंदी</option>
+            </select>
+        </div>
+        <div class="header">
+            <h1 class="title" id="title">Farmer's Weather Assistant</h1>
+            <p class="subtitle" id="subtitle">Real-time weather updates to support your farming needs</p>
+        </div>
+        <div class="search-container">
+            <input type="text" class="search-input" id="locationInput" placeholder="Enter city name (e.g., Punjab, Nashik, Coimbatore)...">
+            <button class="search-btn" id="searchBtn">Search</button>
+        </div>
+        <div id="weatherContent"></div>
+    </div>
+
+    <script>
+        const API_KEY = '99bacbc4587b44f33393bed4bc2d3e6f';
+        const translations = {
+            en: {
+                title: 'Farmer\'s Weather Assistant',
+                subtitle: 'Real-time weather updates to support your farming needs',
+                searchPlaceholder: 'Enter city name (e.g., Punjab, Nashik, Coimbatore)...',
+                searchBtn: 'Search',
+                loading: 'Loading weather data...',
+                error: 'City not found! Please check spelling and try again.',
+                feels_like: 'Feels Like',
+                humidity: 'Humidity',
+                wind_speed: 'Wind Speed',
+                pressure: 'Pressure',
+                visibility: 'Visibility',
+                uv_index: 'UV Index',
+                forecast_title: '5-Day Weather Forecast',
+                km_h: 'km/h',
+                hPa: 'hPa',
+                km: 'km'
+            },
+            hi: {
+                title: 'किसान का मौसम सहायक',
+                subtitle: 'आपकी खेती की जरूरतों के लिए रियल-टाइम मौसम अपडेट',
+                searchPlaceholder: 'शहर का नाम डालें (जैसे: पंजाब, नासिक, कोयंबटूर)...',
+                searchBtn: 'खोजें',
+                loading: 'मौसम डेटा लोड हो रहा है...',
+                error: 'शहर नहीं मिला! कृपया स्पेलिंग चेक करके फिर से कोशिश करें।',
+                feels_like: 'महसूस होता है',
+                humidity: 'आर्द्रता',
+                wind_speed: 'हवा की गति',
+                pressure: 'दबाव',
+                visibility: 'दृश्यता',
+                uv_index: 'यूवी सूचकांक',
+                forecast_title: '5-दिन का मौसम पूर्वानुमान',
+                km_h: 'किमी/घं',
+                hPa: 'hPa',
+                km: 'किमी'
+            },
+        };
+
+        let currentLang = 'en';
+        let lastWeatherData = null;
+
+        function updateLanguage() {
+            const lang = translations[currentLang];
+            document.getElementById('title').textContent = lang.title;
+            document.getElementById('subtitle').textContent = lang.subtitle;
+            document.getElementById('locationInput').placeholder = lang.searchPlaceholder;
+            document.getElementById('searchBtn').textContent = lang.searchBtn;
+            if (lastWeatherData) {
+                displayWeather(lastWeatherData.current, lastWeatherData.forecast);
+            }
+        }
+
+        document.getElementById('languageSelect').addEventListener('change', function() {
+            currentLang = this.value;
+            updateLanguage();
+        });
+
+        function showLoading() {
+            document.getElementById('weatherContent').innerHTML = `
+                <div class="loading">${translations[currentLang].loading}</div>
+            `;
+        }
+
+        function showError(message) {
+            document.getElementById('weatherContent').innerHTML = `
+                <div class="error">${message || translations[currentLang].error}</div>
+            `;
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp * 1000);
+            return date.toLocaleDateString(currentLang === 'en' ? 'en-GB' : currentLang, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short'
+            });
+        }
+
+        function displayWeather(currentData, forecastData) {
+            const lang = translations[currentLang];
+            const current = currentData;
+            const forecast = forecastData ? forecastData.list.filter((item, index) => index % 8 === 0).slice(0, 5) : [];
+            lastWeatherData = { current, forecast: forecastData };
+
+            const weatherHtml = `
+                <div class="weather-card">
+                    <div class="current-weather">
+                        <div class="weather-main">
+                            <div class="location">${current.name}, ${current.sys.country}</div>
+                            <div class="temperature">${Math.round(current.main.temp)}°C</div>
+                            <div class="description">${current.weather[0].description}</div>
+                        </div>
+                        <div class="weather-details">
+                            <div class="detail-item">
+                                <div class="detail-label">${lang.feels_like}</div>
+                                <div class="detail-value">${Math.round(current.main.feels_like)}°C</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">${lang.humidity}</div>
+                                <div class="detail-value">${current.main.humidity}%</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">${lang.wind_speed}</div>
+                                <div class="detail-value">${Math.round(current.wind.speed * 3.6)} ${lang.km_h}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="detail-label">${lang.pressure}</div>
+                                <div class="detail-value">${current.main.pressure} ${lang.hPa}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                ${forecastData ? `
+                    <div class="forecast-container">
+                        <div class="forecast-title">${lang.forecast_title}</div>
+                        <div class="forecast-grid">
+                            ${forecast.map(day => `
+                                <div class="forecast-item">
+                                    <div class="forecast-date">${formatDate(day.dt)}</div>
+                                    <div class="forecast-temp">${Math.round(day.main.temp)}°C</div>
+                                    <div class="forecast-desc">${day.weather[0].description}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : `
+                    <div style="text-align: center; margin-top: 20px; opacity: 0.7;">
+                        Forecast data temporarily unavailable
+                    </div>
+                `}
+            `;
+            document.getElementById('weatherContent').innerHTML = weatherHtml;
+        }
+
+        async function getWeather(city) {
+            if (!city || city.trim() === '') {
+                showError(translations[currentLang].error);
+                return;
+            }
+            try {
+                showLoading();
+                const cleanCity = city.trim().replace(/\s+/g, ' ');
+                const currentResponse = await fetch(
+                    `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(cleanCity)}&appid=${API_KEY}&units=metric`
+                );
+                if (!currentResponse.ok) {
+                    if (currentResponse.status === 404) throw new Error('City not found');
+                    throw new Error('Weather service error');
+                }
+                const currentData = await currentResponse.json();
+                let forecastData = null;
+                try {
+                    const forecastResponse = await fetch(
+                        `https://api.openweathermap.org/data/2.5/forecast?lat=${currentData.coord.lat}&lon=${currentData.coord.lon}&appid=${API_KEY}&units=metric`
+                    );
+                    if (forecastResponse.ok) forecastData = await forecastResponse.json();
+                } catch (e) { console.warn('Forecast failed'); }
+                displayWeather(currentData, forecastData);
+            } catch (error) {
+                showError(translations[currentLang].error);
+            }
+        }
+
+        document.getElementById('searchBtn').addEventListener('click', () => {
+            const city = document.getElementById('locationInput').value.trim();
+            getWeather(city);
+        });
+
+        document.getElementById('locationInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const city = document.getElementById('locationInput').value.trim();
+                getWeather(city);
+            }
+        });
+
+        window.addEventListener('load', () => {
+            getWeather('Punjab');
+        });
+
+        updateLanguage();
+    </script>
+</body>
+</html>
