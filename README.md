@@ -17,4 +17,4 @@
 | Chat helper | `chatsupport.html` |
 
 ## Run
-Open `start1.html` in a browser.
+Open `index.html` in a browser.
